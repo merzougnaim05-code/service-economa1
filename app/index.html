@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مكتب المحاسب 2026</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <aside id="sidebar">
+    <div class="brand">
+      <div class="brand-mark">م</div>
+      <div>
+        <div class="brand-title">مكتب المحاسب</div>
+        <div class="brand-sub">المصالح الاقتصادية — قطاع التربية</div>
+      </div>
+    </div>
+    <div class="search-box">
+      <input id="search" type="search" placeholder="بحث عن وثيقة أو سجل…" autocomplete="off">
+    </div>
+    <nav id="nav"></nav>
+    <div class="side-foot">
+      <button class="side-btn gold" id="btn-inst">معطيات المؤسسة</button>
+      <button class="side-btn" id="btn-help">طريقة استعمال البرنامج</button>
+      <div class="save-state" id="save-state">الحفظ المحلي جاهز</div>
+    </div>
+  </aside>
+  <main id="main">
+    <header id="topbar">
+      <button class="icon-btn" id="btn-menu" title="القائمة">☰</button>
+      <div id="crumb">الرئيسية</div>
+      <div class="top-actions" id="top-actions"></div>
+    </header>
+    <section id="view"></section>
+  </main>
+</div>
+<div id="modal-root"></div>
+<div id="print-root"></div>
+<input type="file" id="import-file" accept="application/json,.json" hidden>
+<script src="data/manifest.js"></script>
+<script src="data/styles.js"></script>
+<script src="data/shapes.js"></script>
+<script src="formula.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
