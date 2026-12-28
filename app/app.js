@@ -23,9 +23,7 @@ function loadSheet(i) {
   if (loaded[i]) return Promise.resolve(loaded[i]);
   if (loading[i]) return loading[i];
   loading[i] = new Promise((res, rej) => {
-    const sc = document.createElement('script');
-    sc.src = 'data/sheet-' + String(i).padStart(2, '0') + '.js';
-    sc.onload = () => {
+    const finish = () => {
       const d = window.SHEET_DATA[i];
       d.cellMap = new Map();
       for (const cell of d.cells) d.cellMap.set(cell[0] + ',' + cell[1], cell);
@@ -38,8 +36,23 @@ function loadSheet(i) {
       computed.clear(); if (engine && engine.clearCache) engine.clearCache();
       res(d);
     };
-    sc.onerror = rej;
-    document.head.appendChild(sc);
+    // sheet 8 data is split into 3 parts (each part pushes a text chunk)
+    const srcs = i === 8
+      ? [1, 2, 3].map(k => 'data/sheet-08-part' + k + '.js')
+      : ['data/sheet-' + String(i).padStart(2, '0') + '.js'];
+    const loadNext = idx => {
+      if (idx >= srcs.length) {
+        if (i === 8) { (0, eval)(window.__S8.join('')); delete window.__S8; }
+        finish();
+        return;
+      }
+      const sc = document.createElement('script');
+      sc.src = srcs[idx];
+      sc.onload = () => loadNext(idx + 1);
+      sc.onerror = rej;
+      document.head.appendChild(sc);
+    };
+    loadNext(0);
   });
   return loading[i];
 }

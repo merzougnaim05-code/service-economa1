@@ -43,26 +43,39 @@ assert len(media) == 11, media.keys()
 # --- sheet data: gzip + base64, lazy ---
 sheets_b64 = []
 for i in range(41):
-    raw = read('data/sheet-%02d.js' % i)
+    if i == 8:
+        # sheet 8 is split into 3 chunk files; reassemble the original text
+        chunks = []
+        for k in (1, 2, 3):
+            part = read('data/sheet-08-part%d.js' % k).decode('utf-8')
+            chunks.append(json.loads(part[part.index('push(') + 5:part.rindex(')')]))
+        raw = ''.join(chunks).encode('utf-8')
+    else:
+        raw = read('data/sheet-%02d.js' % i)
     sheets_b64.append(b64(gzip.compress(raw, 9)))
 
 # --- app.js patches (loading mechanism only) ---
 app = read('app.js').decode('utf-8')
 
-old_load = """  loading[i] = new Promise((res, rej) => {
-    const sc = document.createElement('script');
-    sc.src = 'data/sheet-' + String(i).padStart(2, '0') + '.js';
-    sc.onload = () => {"""
-new_load = """  loading[i] = new Promise((res, rej) => {
-    const sc = {};
-    sc.onload = () => {"""
-assert app.count(old_load) == 1
-app = app.replace(old_load, new_load)
-
 old_tail = """      res(d);
     };
-    sc.onerror = rej;
-    document.head.appendChild(sc);
+    // sheet 8 data is split into 3 parts (each part pushes a text chunk)
+    const srcs = i === 8
+      ? [1, 2, 3].map(k => 'data/sheet-08-part' + k + '.js')
+      : ['data/sheet-' + String(i).padStart(2, '0') + '.js'];
+    const loadNext = idx => {
+      if (idx >= srcs.length) {
+        if (i === 8) { (0, eval)(window.__S8.join('')); delete window.__S8; }
+        finish();
+        return;
+      }
+      const sc = document.createElement('script');
+      sc.src = srcs[idx];
+      sc.onload = () => loadNext(idx + 1);
+      sc.onerror = rej;
+      document.head.appendChild(sc);
+    };
+    loadNext(0);
   });"""
 new_tail = """      res(d);
     };
@@ -73,7 +86,7 @@ new_tail = """      res(d);
       const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
       const text = await new Response(stream).text();
       (0, eval)(text);
-      sc.onload();
+      finish();
     })().catch(rej);
   });"""
 assert app.count(old_tail) == 1
